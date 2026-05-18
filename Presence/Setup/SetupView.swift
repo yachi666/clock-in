@@ -45,6 +45,8 @@ struct SetupView: View {
     @State private var pulse = false
     @State private var isSavingCurrentLocation = false
     @State private var didSaveCurrentLocation = false
+    @State private var pendingWorkplaceCoordinate: CLLocationCoordinate2D?
+    @State private var isConfirmingWorkplace = false
 
     init(
         appState: AppState,
@@ -68,7 +70,22 @@ struct SetupView: View {
                 bottomCard
             }
         }
-        .background(Color(red: 242 / 255, green: 242 / 255, blue: 247 / 255))
+        .background(Color.setupBackground)
+        .confirmationDialog(
+            "Confirm office location",
+            isPresented: $isConfirmingWorkplace,
+            titleVisibility: .visible
+        ) {
+            Button("Save This Location") {
+                guard let pendingWorkplaceCoordinate else { return }
+                Task { await saveConfirmedWorkplace(coordinate: pendingWorkplaceCoordinate) }
+            }
+            Button("Cancel", role: .cancel) {
+                cancelPendingWorkplace()
+            }
+        } message: {
+            Text("Presence will use this location for automatic check-in within 200m.")
+        }
         .onAppear {
             pulse = true
             applyInitialDraftIfNeeded()
@@ -87,7 +104,7 @@ struct SetupView: View {
             .ignoresSafeArea()
             .allowsHitTesting(false)
             .overlay {
-                Color.white.opacity(0.58)
+                Color.setupMapVeil
                     .ignoresSafeArea()
             }
     }
@@ -129,13 +146,13 @@ struct SetupView: View {
                     Text("Office location")
                         .font(.system(size: 26, weight: .semibold, design: .serif))
                         .tracking(-0.4)
-                        .foregroundStyle(Color(red: 17 / 255, green: 24 / 255, blue: 39 / 255))
+                        .foregroundStyle(Color.setupPrimaryText)
 
-                    Text("Use your current location as the office.\nAuto check-in within 200m.")
+                    Text(setupSubtitle)
                         .font(.system(size: 15, weight: .regular))
                         .lineSpacing(3)
                         .multilineTextAlignment(.center)
-                        .foregroundStyle(Color(red: 107 / 255, green: 114 / 255, blue: 128 / 255))
+                        .foregroundStyle(Color.setupSecondaryText)
                         .frame(maxWidth: 300)
                 }
 
@@ -149,7 +166,7 @@ struct SetupView: View {
                         if let recoverySuggestion = (error as? LocalizedError)?.recoverySuggestion {
                             Text(recoverySuggestion)
                                 .font(.caption2)
-                                .foregroundStyle(Color(red: 107 / 255, green: 114 / 255, blue: 128 / 255))
+                                .foregroundStyle(Color.setupSecondaryText)
                                 .multilineTextAlignment(.center)
                         }
 
@@ -158,23 +175,23 @@ struct SetupView: View {
                                 openAppSettings()
                             }
                             .font(.caption.weight(.medium))
-                            .foregroundStyle(.black)
+                            .foregroundStyle(Color.setupPrimaryText)
                         }
                     }
                 }
 
                 Button {
-                    Task { await saveCurrentLocationAsWorkplace() }
+                    Task { await prepareCurrentLocationConfirmation() }
                 } label: {
                     Label(
                         SetupLocationActionContent.title(isSaving: isSavingCurrentLocation, didSave: didSaveCurrentLocation),
                         systemImage: SetupLocationActionContent.systemImage(isSaving: isSavingCurrentLocation, didSave: didSaveCurrentLocation)
                     )
                         .font(.system(size: 16, weight: .medium))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.setupActionText)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 16)
-                        .background(.black, in: Capsule())
+                        .background(Color.setupActionFill, in: Capsule())
                         .shadow(color: .black.opacity(0.10), radius: 12, y: 6)
                 }
                 .buttonStyle(.plain)
@@ -183,9 +200,10 @@ struct SetupView: View {
             }
             .padding(28)
             .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
+            .background(Color.setupCard.opacity(0.62), in: RoundedRectangle(cornerRadius: 30, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 30, style: .continuous)
-                    .stroke(.white.opacity(0.45), lineWidth: 1)
+                    .stroke(Color.setupCardStroke, lineWidth: 1)
             }
             .shadow(color: .black.opacity(0.10), radius: 24, y: 8)
             .padding(.horizontal, 20)
@@ -203,6 +221,7 @@ struct SetupView: View {
     private func applyInitialDraftIfNeeded() {
         guard !didApplyInitialDraft, let draft = appState.workplaceDraft else { return }
         didApplyInitialDraft = true
+        radiusMeters = draft.radiusMeters
         let coordinate = CLLocationCoordinate2D(latitude: draft.latitude, longitude: draft.longitude)
         mapCenter = coordinate
         position = .region(
@@ -213,7 +232,14 @@ struct SetupView: View {
         )
     }
 
-    private func saveCurrentLocationAsWorkplace() async {
+    private var setupSubtitle: String {
+        if appState.workplaceDraft != nil {
+            return "Current office is shown on the map.\nSave a new location only after confirming."
+        }
+        return "Use your current location as the office.\nAuto check-in within 200m."
+    }
+
+    private func prepareCurrentLocationConfirmation() async {
         isSavingCurrentLocation = true
         didSaveCurrentLocation = false
         saveError = nil
@@ -230,6 +256,24 @@ struct SetupView: View {
                     )
                 )
             }
+            pendingWorkplaceCoordinate = coordinate
+            isConfirmingWorkplace = true
+        } catch {
+            didSaveCurrentLocation = false
+            saveError = error
+        }
+    }
+
+    private func saveConfirmedWorkplace(coordinate: CLLocationCoordinate2D) async {
+        isSavingCurrentLocation = true
+        didSaveCurrentLocation = false
+        saveError = nil
+        defer {
+            isSavingCurrentLocation = false
+            pendingWorkplaceCoordinate = nil
+        }
+
+        do {
             try store.saveWorkplace(
                 latitude: coordinate.latitude,
                 longitude: coordinate.longitude,
@@ -250,26 +294,23 @@ struct SetupView: View {
         }
     }
 
-    private func saveWorkplace() {
-        do {
-            try saveWorkplace(latitude: mapCenter.latitude, longitude: mapCenter.longitude)
-        } catch {
-            saveError = error
-        }
+    private func cancelPendingWorkplace() {
+        pendingWorkplaceCoordinate = nil
+        restoreSavedWorkplaceLocationIfAvailable()
     }
 
-    private func saveWorkplace(latitude: Double, longitude: Double) throws {
-        try store.saveWorkplace(
-            latitude: latitude,
-            longitude: longitude,
-            radiusMeters: radiusMeters
-        )
-        saveError = nil
-        appState.completeSetup(
-            latitude: latitude,
-            longitude: longitude,
-            radiusMeters: radiusMeters
-        )
+    private func restoreSavedWorkplaceLocationIfAvailable() {
+        guard let draft = appState.workplaceDraft else { return }
+        let coordinate = CLLocationCoordinate2D(latitude: draft.latitude, longitude: draft.longitude)
+        mapCenter = coordinate
+        withAnimation(.easeOut(duration: 0.2)) {
+            position = .region(
+                MKCoordinateRegion(
+                    center: coordinate,
+                    span: MKCoordinateSpan(latitudeDelta: 0.01, longitudeDelta: 0.01)
+                )
+            )
+        }
     }
 
     private func openAppSettings() {
@@ -279,7 +320,21 @@ struct SetupView: View {
 }
 
 private extension Color {
-    static let figmaIndigo = Color(red: 79 / 255, green: 70 / 255, blue: 229 / 255)
+    static let figmaIndigo = Color(light: Color(red: 79 / 255, green: 70 / 255, blue: 229 / 255), dark: Color(red: 129 / 255, green: 140 / 255, blue: 248 / 255))
+    static let setupBackground = Color(light: Color(red: 242 / 255, green: 242 / 255, blue: 247 / 255), dark: Color(red: 10 / 255, green: 12 / 255, blue: 15 / 255))
+    static let setupMapVeil = Color(light: .white.opacity(0.58), dark: Color.black.opacity(0.36))
+    static let setupCard = Color(light: .white, dark: Color(red: 26 / 255, green: 30 / 255, blue: 37 / 255))
+    static let setupCardStroke = Color(light: .white.opacity(0.45), dark: Color(red: 70 / 255, green: 78 / 255, blue: 92 / 255).opacity(0.65))
+    static let setupPrimaryText = Color(light: Color(red: 17 / 255, green: 24 / 255, blue: 39 / 255), dark: Color(red: 243 / 255, green: 246 / 255, blue: 250 / 255))
+    static let setupSecondaryText = Color(light: Color(red: 107 / 255, green: 114 / 255, blue: 128 / 255), dark: Color(red: 176 / 255, green: 187 / 255, blue: 202 / 255))
+    static let setupActionFill = Color(light: .black, dark: Color(red: 238 / 255, green: 242 / 255, blue: 247 / 255))
+    static let setupActionText = Color(light: .white, dark: Color(red: 16 / 255, green: 20 / 255, blue: 25 / 255))
+
+    init(light: Color, dark: Color) {
+        self.init(UIColor { traits in
+            traits.userInterfaceStyle == .dark ? UIColor(dark) : UIColor(light)
+        })
+    }
 }
 
 #Preview {

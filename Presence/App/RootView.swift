@@ -8,6 +8,7 @@ import SwiftUI
 @MainActor
 struct RootView: View {
     @Environment(\.modelContext) private var modelContext
+    @AppStorage(PresenceAppearanceMode.storageKey) private var appearanceModeRaw = PresenceAppearanceMode.system.rawValue
 
     @State private var appState = AppState()
     @State private var storeLoadError = false
@@ -15,6 +16,7 @@ struct RootView: View {
 
     // Held as @State so their lifetimes are tied to this view.
     @State private var trackingSession = TrackingSession()
+    @State private var trackedWorkplaceDraft: WorkplaceDraft?
 
     private let logger = Logger(subsystem: "com.presence.app", category: "Setup")
 
@@ -43,6 +45,7 @@ struct RootView: View {
                 .environment(appState)
             }
         }
+        .preferredColorScheme(PresenceAppearanceMode(rawValue: appearanceModeRaw)?.colorScheme)
         .task {
             guard setupLoadGate.shouldLoadPersistedSetup() else { return }
             await loadPersistedSetup()
@@ -52,9 +55,12 @@ struct RootView: View {
                 setupCompleted: completed,
                 hasWorkplaceDraft: appState.workplaceDraft != nil,
                 hasExistingMonitor: trackingSession.locationMonitor != nil
-            ), let draft = appState.workplaceDraft {
-                startTracking(latitude: draft.latitude, longitude: draft.longitude, radiusMeters: draft.radiusMeters)
+            ) {
+                startTrackingIfReady(for: appState.workplaceDraft)
             }
+        }
+        .onChange(of: appState.workplaceDraft) { _, newDraft in
+            startTrackingIfReady(for: newDraft)
         }
     }
 
@@ -63,11 +69,20 @@ struct RootView: View {
         do {
             guard let config = try store.fetchWorkplace(), config.completedSetup else { return }
             appState.completeSetup(latitude: config.latitude, longitude: config.longitude, radiusMeters: config.radiusMeters)
-            startTracking(latitude: config.latitude, longitude: config.longitude, radiusMeters: config.radiusMeters)
+            startTrackingIfReady(for: appState.workplaceDraft)
         } catch {
             logger.error("Failed to load persisted workplace config: \(error, privacy: .public)")
             storeLoadError = true
         }
+    }
+
+    private func startTrackingIfReady(for draft: WorkplaceDraft?) {
+        guard appState.hasCompletedSetup,
+              let draft,
+              draft != trackedWorkplaceDraft
+        else { return }
+        trackedWorkplaceDraft = draft
+        startTracking(latitude: draft.latitude, longitude: draft.longitude, radiusMeters: draft.radiusMeters)
     }
 
     private func startTracking(latitude: Double, longitude: Double, radiusMeters: Double) {
@@ -105,6 +120,49 @@ struct RootView: View {
             } catch {
                 logger.error("Failed to process pending tracking candidates: \(error, privacy: .public)")
             }
+        }
+    }
+}
+
+enum PresenceAppearanceMode: String, CaseIterable, Identifiable {
+    case system
+    case light
+    case dark
+
+    static let storageKey = "presenceAppearanceMode"
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .system:
+            return "System"
+        case .light:
+            return "Light"
+        case .dark:
+            return "Dark"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .system:
+            return "circle.lefthalf.filled"
+        case .light:
+            return "sun.max.fill"
+        case .dark:
+            return "moon.fill"
+        }
+    }
+
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .system:
+            return nil
+        case .light:
+            return .light
+        case .dark:
+            return .dark
         }
     }
 }

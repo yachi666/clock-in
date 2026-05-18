@@ -110,9 +110,50 @@ enum DashboardCalendarLayout {
     }
 }
 
-enum DashboardMonthChange: Equatable {
-    case previous
-    case next
+enum DashboardPage: Int, Equatable {
+    case records = 0
+    case home = 1
+    case settings = 2
+}
+
+enum DashboardPageSwipeResolver {
+    static func resolvedPage(
+        from page: DashboardPage,
+        translation: CGSize,
+        width: CGFloat
+    ) -> DashboardPage? {
+        guard isHorizontal(translation) else { return nil }
+        let threshold = max(72, width * 0.18)
+        guard abs(translation.width) > threshold else { return nil }
+        let resolvedPage = translation.width < 0 ? nextPage(after: page) : previousPage(before: page)
+        return resolvedPage == page ? nil : resolvedPage
+    }
+
+    static func isHorizontal(_ translation: CGSize) -> Bool {
+        abs(translation.width) > abs(translation.height) * 1.35
+    }
+
+    private static func previousPage(before page: DashboardPage) -> DashboardPage {
+        switch page {
+        case .records:
+            return .records
+        case .home:
+            return .records
+        case .settings:
+            return .home
+        }
+    }
+
+    private static func nextPage(after page: DashboardPage) -> DashboardPage {
+        switch page {
+        case .records:
+            return .home
+        case .home:
+            return .settings
+        case .settings:
+            return .settings
+        }
+    }
 }
 
 enum DashboardMonthNavigator {
@@ -160,68 +201,6 @@ enum DashboardMonthTitleParts {
     }
 }
 
-enum DashboardMonthSwipeResolver {
-    static func change(for translation: CGSize, threshold: CGFloat = 72) -> DashboardMonthChange? {
-        guard abs(translation.width) >= threshold,
-              abs(translation.width) > abs(translation.height)
-        else { return nil }
-
-        return translation.width < 0 ? .next : .previous
-    }
-}
-
-enum DashboardGestureHint {
-    static let text = "Hold a date · Swipe month"
-
-    static func shouldShow(hasSeenHint: Bool) -> Bool {
-        !hasSeenHint
-    }
-}
-
-enum DashboardPopoverStatus: Equatable {
-    case present
-    case pending
-    case holiday
-    case future
-    case noRecord
-
-    var label: String {
-        switch self {
-        case .present:
-            return "Present"
-        case .pending:
-            return "Pending"
-        case .holiday:
-            return "Holiday"
-        case .future:
-            return "Future"
-        case .noRecord:
-            return "No record"
-        }
-    }
-
-    static func status(for day: DashboardCalendarDay) -> DashboardPopoverStatus {
-        if let attendance = day.attendance {
-            switch attendance.status {
-            case .present:
-                return .present
-            case .pending, .absent:
-                return .pending
-            }
-        }
-
-        if day.holiday?.type == .publicHoliday {
-            return .holiday
-        }
-
-        if day.status == .future {
-            return .future
-        }
-
-        return .noRecord
-    }
-}
-
 enum DashboardDayMarkerStyle: Equatable {
     case none
     case futureDot
@@ -266,73 +245,5 @@ enum DashboardDayVisualSemantics {
 
     static func emphasizesDate(for day: DashboardCalendarDay) -> Bool {
         day.status == .present || day.status == .incomplete
-    }
-}
-
-enum DashboardCalendarHitTester {
-    static func day(at point: CGPoint, in size: CGSize, days: [DashboardCalendarDay], columns: Int = 7) -> DashboardCalendarDay? {
-        guard point.x >= 0,
-              point.y >= 0,
-              point.x < size.width,
-              point.y < size.height,
-              !days.isEmpty,
-              columns > 0
-        else { return nil }
-
-        let rows = Int(ceil(Double(days.count) / Double(columns)))
-        guard rows > 0 else { return nil }
-
-        let column = min(columns - 1, Int(point.x / (size.width / CGFloat(columns))))
-        let row = min(rows - 1, Int(point.y / (size.height / CGFloat(rows))))
-        let index = row * columns + column
-        guard days.indices.contains(index) else { return nil }
-        return days[index]
-    }
-
-    static func frame(for dayID: String, in size: CGSize, days: [DashboardCalendarDay], columns: Int = 7) -> CGRect? {
-        guard let index = days.firstIndex(where: { $0.id == dayID }),
-              !days.isEmpty,
-              columns > 0
-        else { return nil }
-
-        let rows = Int(ceil(Double(days.count) / Double(columns)))
-        guard rows > 0 else { return nil }
-
-        let cellWidth = size.width / CGFloat(columns)
-        let cellHeight = size.height / CGFloat(rows)
-        let column = index % columns
-        let row = index / columns
-
-        return CGRect(
-            x: CGFloat(column) * cellWidth,
-            y: CGFloat(row) * cellHeight,
-            width: cellWidth,
-            height: cellHeight
-        )
-    }
-}
-
-enum DashboardPopoverPositioner {
-    static func position(
-        anchoredTo dayFrame: CGRect,
-        popoverSize: CGSize,
-        containerSize: CGSize,
-        topSafeArea: CGFloat = 96,
-        margin: CGFloat = 24,
-        gap: CGFloat = 12
-    ) -> CGPoint {
-        let halfWidth = popoverSize.width / 2
-        let minX = margin + halfWidth
-        let maxX = max(minX, containerSize.width - margin - halfWidth)
-        let x = min(max(dayFrame.midX, minX), maxX)
-
-        let halfHeight = popoverSize.height / 2
-        let aboveY = dayFrame.minY - gap - halfHeight
-        let belowY = dayFrame.maxY + gap + halfHeight
-        let preferredY = aboveY >= topSafeArea ? aboveY : belowY
-        let maxY = max(topSafeArea, containerSize.height - margin - halfHeight)
-        let y = min(max(preferredY, topSafeArea), maxY)
-
-        return CGPoint(x: x, y: y)
     }
 }

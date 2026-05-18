@@ -1,4 +1,5 @@
 import XCTest
+import SwiftUI
 @testable import Presence
 
 @MainActor
@@ -71,6 +72,13 @@ final class AppStateTests: XCTestCase {
 
     func testWorkplaceSetupDefaultRadiusIs200Meters() {
         XCTAssertEqual(WorkplaceSetupDefaults.defaultRadiusMeters, 200)
+    }
+
+    func testAppearanceModeMapsToColorScheme() {
+        XCTAssertNil(PresenceAppearanceMode.system.colorScheme)
+        XCTAssertEqual(PresenceAppearanceMode.light.colorScheme, .light)
+        XCTAssertEqual(PresenceAppearanceMode.dark.colorScheme, .dark)
+        XCTAssertEqual(PresenceAppearanceMode.storageKey, "presenceAppearanceMode")
     }
 
     func testRootTrackingStartPolicyUpdatesEvenWhenMonitorAlreadyExists() {

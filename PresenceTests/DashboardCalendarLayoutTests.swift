@@ -17,78 +17,52 @@ final class DashboardCalendarLayoutTests: XCTestCase {
         XCTAssertEqual(DashboardMonthNavigator.currentMonth(calendar: calendar, now: now), "2026-05")
     }
 
-    func testSwipeResolverOnlyChangesMonthForIntentionalHorizontalSwipes() {
-        XCTAssertEqual(DashboardMonthSwipeResolver.change(for: CGSize(width: -88, height: 8)), .next)
-        XCTAssertEqual(DashboardMonthSwipeResolver.change(for: CGSize(width: 88, height: -8)), .previous)
-        XCTAssertNil(DashboardMonthSwipeResolver.change(for: CGSize(width: -24, height: 0)))
-        XCTAssertNil(DashboardMonthSwipeResolver.change(for: CGSize(width: -88, height: 120)))
-    }
-
-    func testHitTestingCalendarCellsMapsPointToDay() throws {
-        let days = (0..<35).map { index in
-            DashboardCalendarDay(
-                id: "day-\(index)",
-                date: index + 1,
-                identifier: "2026-04-\(index + 1)",
-                status: .future,
-                isCurrentMonth: true,
-                attendance: nil
-            )
-        }
-
+    func testPageSwipeResolverMovesRightFromHomeToRecords() {
         XCTAssertEqual(
-            DashboardCalendarHitTester.day(at: CGPoint(x: 10, y: 10), in: CGSize(width: 350, height: 250), days: days)?.id,
-            "day-0"
-        )
-        XCTAssertEqual(
-            DashboardCalendarHitTester.day(at: CGPoint(x: 349, y: 249), in: CGSize(width: 350, height: 250), days: days)?.id,
-            "day-34"
-        )
-        XCTAssertNil(DashboardCalendarHitTester.day(at: CGPoint(x: -1, y: 10), in: CGSize(width: 350, height: 250), days: days))
-    }
-
-    func testCalendarCellFrameMatchesHitTestingGrid() throws {
-        let days = (0..<35).map { index in
-            DashboardCalendarDay(
-                id: "day-\(index)",
-                date: index + 1,
-                identifier: "2026-04-\(index + 1)",
-                status: .future,
-                isCurrentMonth: true,
-                attendance: nil
-            )
-        }
-
-        let frame = try XCTUnwrap(
-            DashboardCalendarHitTester.frame(for: "day-8", in: CGSize(width: 350, height: 250), days: days)
-        )
-
-        XCTAssertEqual(frame, CGRect(x: 50, y: 50, width: 50, height: 50))
-    }
-
-    func testPopoverPositionAnchorsNearDayAndAvoidsEdges() {
-        let containerSize = CGSize(width: 390, height: 700)
-        let popoverSize = CGSize(width: 220, height: 118)
-
-        let topDayFrame = CGRect(x: 0, y: 8, width: 50, height: 34)
-        XCTAssertEqual(
-            DashboardPopoverPositioner.position(
-                anchoredTo: topDayFrame,
-                popoverSize: popoverSize,
-                containerSize: containerSize
+            DashboardPageSwipeResolver.resolvedPage(
+                from: .home,
+                translation: CGSize(width: 90, height: 8),
+                width: 390
             ),
-            CGPoint(x: 134, y: 113)
+            .records
         )
+    }
 
-        let lowerDayFrame = CGRect(x: 170, y: 240, width: 50, height: 34)
+    func testPageSwipeResolverMovesLeftFromHomeToSettings() {
         XCTAssertEqual(
-            DashboardPopoverPositioner.position(
-                anchoredTo: lowerDayFrame,
-                popoverSize: popoverSize,
-                containerSize: containerSize
+            DashboardPageSwipeResolver.resolvedPage(
+                from: .home,
+                translation: CGSize(width: -90, height: 8),
+                width: 390
             ),
-            CGPoint(x: 195, y: 169)
+            .settings
         )
+    }
+
+    func testPageSwipeResolverIgnoresShortAndVerticalDrags() {
+        XCTAssertNil(DashboardPageSwipeResolver.resolvedPage(
+            from: .home,
+            translation: CGSize(width: 40, height: 0),
+            width: 390
+        ))
+        XCTAssertNil(DashboardPageSwipeResolver.resolvedPage(
+            from: .home,
+            translation: CGSize(width: 90, height: 120),
+            width: 390
+        ))
+    }
+
+    func testPageSwipeResolverClampsAtEdges() {
+        XCTAssertNil(DashboardPageSwipeResolver.resolvedPage(
+            from: .records,
+            translation: CGSize(width: 100, height: 0),
+            width: 390
+        ))
+        XCTAssertNil(DashboardPageSwipeResolver.resolvedPage(
+            from: .settings,
+            translation: CGSize(width: -100, height: 0),
+            width: 390
+        ))
     }
 
     func testMonthTitlePartsRejectInvalidMonthInsteadOfCrashing() {
@@ -140,12 +114,6 @@ final class DashboardCalendarLayoutTests: XCTestCase {
         XCTAssertEqual(workday.type, .transferWorkday)
     }
 
-    func testGestureHintShowsUntilSeen() {
-        XCTAssertTrue(DashboardGestureHint.shouldShow(hasSeenHint: false))
-        XCTAssertFalse(DashboardGestureHint.shouldShow(hasSeenHint: true))
-        XCTAssertEqual(DashboardGestureHint.text, "Hold a date · Swipe month")
-    }
-
     func testSetupMapFocusSitsInVisibleMapAreaAboveBottomCard() {
         XCTAssertEqual(
             SetupMapFocusLayout.markerY(in: CGSize(width: 390, height: 800)),
@@ -188,90 +156,6 @@ final class DashboardCalendarLayoutTests: XCTestCase {
 
         let futureDay = try XCTUnwrap(days.first { $0.identifier == "2026-04-17" })
         XCTAssertEqual(futureDay.status, .future)
-    }
-
-    func testPopoverStatusLabelsAttendanceStatesBeforeHoliday() {
-        let presentDay = DashboardCalendarDay(
-            id: "2026-05-01",
-            date: 1,
-            identifier: "2026-05-01",
-            status: .present,
-            isCurrentMonth: true,
-            holiday: HolidayEntry(date: "2026-05-01", name: "劳动节", type: .publicHoliday),
-            attendance: AttendanceDay(
-                dayIdentifier: "2026-05-01",
-                arrivedAt: Date(timeIntervalSince1970: 1_777_555_200),
-                leftAt: Date(timeIntervalSince1970: 1_777_589_400),
-                totalDuration: 34_200,
-                status: .present
-            )
-        )
-
-        let pendingDay = DashboardCalendarDay(
-            id: "2026-05-02",
-            date: 2,
-            identifier: "2026-05-02",
-            status: .incomplete,
-            isCurrentMonth: true,
-            attendance: AttendanceDay(
-                dayIdentifier: "2026-05-02",
-                arrivedAt: Date(timeIntervalSince1970: 1_777_641_600),
-                leftAt: nil,
-                totalDuration: 0,
-                status: .pending
-            )
-        )
-
-        let absentDay = DashboardCalendarDay(
-            id: "2026-05-03",
-            date: 3,
-            identifier: "2026-05-03",
-            status: .incomplete,
-            isCurrentMonth: true,
-            attendance: AttendanceDay(
-                dayIdentifier: "2026-05-03",
-                arrivedAt: nil,
-                leftAt: nil,
-                totalDuration: 0,
-                status: .absent
-            )
-        )
-
-        XCTAssertEqual(DashboardPopoverStatus.status(for: presentDay), .present)
-        XCTAssertEqual(DashboardPopoverStatus.status(for: pendingDay), .pending)
-        XCTAssertEqual(DashboardPopoverStatus.status(for: absentDay), .pending)
-    }
-
-    func testPopoverStatusLabelsHolidayFutureAndNoRecord() {
-        let holidayDay = DashboardCalendarDay(
-            id: "2026-05-01",
-            date: 1,
-            identifier: "2026-05-01",
-            status: .empty,
-            isCurrentMonth: true,
-            holiday: HolidayEntry(date: "2026-05-01", name: "劳动节", type: .publicHoliday),
-            attendance: nil
-        )
-        let futureDay = DashboardCalendarDay(
-            id: "2026-05-20",
-            date: 20,
-            identifier: "2026-05-20",
-            status: .future,
-            isCurrentMonth: true,
-            attendance: nil
-        )
-        let emptyDay = DashboardCalendarDay(
-            id: "2026-05-10",
-            date: 10,
-            identifier: "2026-05-10",
-            status: .empty,
-            isCurrentMonth: true,
-            attendance: nil
-        )
-
-        XCTAssertEqual(DashboardPopoverStatus.status(for: holidayDay), .holiday)
-        XCTAssertEqual(DashboardPopoverStatus.status(for: futureDay), .future)
-        XCTAssertEqual(DashboardPopoverStatus.status(for: emptyDay), .noRecord)
     }
 
     func testDayVisualSemanticsMapsStatusToQuietHaloMarkers() {
@@ -362,46 +246,6 @@ final class DashboardCalendarLayoutTests: XCTestCase {
         XCTAssertEqual(DashboardDayVisualSemantics.badge(for: holidayDay), .label(text: "休", tone: .holiday))
         XCTAssertEqual(DashboardDayVisualSemantics.badge(for: transferWorkday), .label(text: "班", tone: .transferWorkday))
         XCTAssertEqual(DashboardDayVisualSemantics.badge(for: ordinaryDay), .none)
-    }
-
-    func testPopoverSizeMatchesVisibleContentBuckets() {
-        let attendance = AttendanceDay(
-            dayIdentifier: "2026-05-01",
-            arrivedAt: Date(timeIntervalSince1970: 1_777_555_200),
-            leftAt: Date(timeIntervalSince1970: 1_777_589_400),
-            totalDuration: 34_200,
-            status: .present
-        )
-        let holiday = HolidayEntry(date: "2026-05-01", name: "劳动节", type: .publicHoliday)
-
-        XCTAssertEqual(
-            DashboardView.popoverSize(for: popoverDay(attendance: attendance, holiday: holiday)),
-            CGSize(width: 224, height: 172)
-        )
-        XCTAssertEqual(
-            DashboardView.popoverSize(for: popoverDay(attendance: attendance, holiday: nil)),
-            CGSize(width: 224, height: 152)
-        )
-        XCTAssertEqual(
-            DashboardView.popoverSize(for: popoverDay(attendance: nil, holiday: holiday)),
-            CGSize(width: 224, height: 124)
-        )
-        XCTAssertEqual(
-            DashboardView.popoverSize(for: popoverDay(attendance: nil, holiday: nil)),
-            CGSize(width: 224, height: 104)
-        )
-    }
-
-    private func popoverDay(attendance: AttendanceDay?, holiday: HolidayEntry?) -> DashboardCalendarDay {
-        DashboardCalendarDay(
-            id: "2026-05-01",
-            date: 1,
-            identifier: "2026-05-01",
-            status: attendance == nil ? .empty : .present,
-            isCurrentMonth: true,
-            holiday: holiday,
-            attendance: attendance
-        )
     }
 
     private func date(_ calendar: Calendar, _ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int) throws -> Date {
