@@ -6,7 +6,7 @@ PROJECT_PATH="$ROOT_DIR/Presence.xcodeproj"
 SCHEME="Presence"
 CONFIGURATION="${CONFIGURATION:-Debug}"
 BUNDLE_ID="com.lzn.clockin.presence"
-DERIVED_DATA_PATH="${DERIVED_DATA_PATH:-$ROOT_DIR/build/DeviceDerivedData}"
+DERIVED_DATA_PATH="${DERIVED_DATA_PATH:-/private/tmp/clock-in-device-deriveddata}"
 APP_PATH="$DERIVED_DATA_PATH/Build/Products/${CONFIGURATION}-iphoneos/Presence.app"
 
 usage() {
