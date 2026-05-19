@@ -117,7 +117,7 @@ PresenceTests/  覆盖领域、持久化、看板、设置和跟踪逻辑的单�
 - [ ] 真机验证后台定位行为
 - [ ] 更完整的中国节假日数据处理和离线兜底
 - [ ] 通知与 Live Activity 打磨
-- [ ] 公开发布清单、隐私说明和 License 决策
+- [ ] 公开发布清单和隐私说明
 
 ## 参与贡献
 
@@ -125,4 +125,4 @@ PresenceTests/  覆盖领域、持久化、看板、设置和跟踪逻辑的单�
 
 ## License
 
-仓库暂未发布 License。在正式添加 License 之前，默认由仓库所有者保留全部权利。
+Presence 基于 [MIT License](./LICENSE) 开源。

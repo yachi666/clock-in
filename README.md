@@ -125,4 +125,4 @@ Issues, design notes, test cases, and focused pull requests are welcome. For cod
 
 ## License
 
-No license has been published yet. Until a license is added, all rights are reserved by the repository owner.
+Presence is available under the [MIT License](./LICENSE).
