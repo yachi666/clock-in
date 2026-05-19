@@ -13,7 +13,7 @@ Presence is a native SwiftUI app for people who want attendance tracking to fade
 
 ## ✨ Preview
 
-The screenshots below were captured from the iOS Simulator with seeded debug data.
+The current UI screenshots below were captured from the iOS Simulator with seeded debug data.
 
 | Monthly records | Dashboard | Office setup |
 | --- | --- | --- |

@@ -49,28 +49,30 @@ struct DashboardView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 18) {
+        HStack(alignment: .center, spacing: 10) {
             monthButton(systemImage: "chevron.left", action: onPreviousMonth)
 
             Button {
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 onCurrentMonth?()
             } label: {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(monthParts.month)
-                        .font(.system(size: 20, weight: .medium))
+                        .font(.system(size: 21, weight: .medium, design: .serif))
                         .foregroundStyle(Color.figmaPrimaryText)
                     Text(monthParts.year)
-                        .font(.system(size: 14, weight: .regular))
+                        .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(Color.figmaMutedText)
                 }
-                .frame(minWidth: 160)
+                .frame(width: 136, height: 34)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Jump to current month")
 
             monthButton(systemImage: "chevron.right", action: onNextMonth)
         }
-        .padding(.bottom, 48)
+        .padding(.bottom, 46)
     }
 
     private func monthButton(systemImage: String, action: (() -> Void)?) -> some View {
@@ -79,14 +81,10 @@ struct DashboardView: View {
             action?()
         } label: {
             Image(systemName: systemImage)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color.figmaSecondaryText)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Color.figmaMonthControlIcon)
                 .frame(width: 34, height: 34)
-                .background(Color.figmaPopover, in: Circle())
-                .overlay {
-                    Circle()
-                        .stroke(Color.figmaBorder, lineWidth: 1)
-                }
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(systemImage == "chevron.left" ? "Previous month" : "Next month")
@@ -282,6 +280,7 @@ private extension Color {
     static let figmaProgress = Color(light: Color(red: 31 / 255, green: 41 / 255, blue: 55 / 255), dark: Color(red: 235 / 255, green: 239 / 255, blue: 245 / 255))
     static let figmaPopover = Color(light: Color(red: 249 / 255, green: 250 / 255, blue: 251 / 255), dark: Color(red: 25 / 255, green: 30 / 255, blue: 38 / 255))
     static let figmaBorder = Color(light: Color(red: 229 / 255, green: 231 / 255, blue: 235 / 255), dark: Color(red: 45 / 255, green: 52 / 255, blue: 62 / 255))
+    static let figmaMonthControlIcon = Color(light: Color(red: 156 / 255, green: 163 / 255, blue: 175 / 255), dark: Color(red: 116 / 255, green: 126 / 255, blue: 139 / 255))
     static let figmaTodayStroke = Color(red: 99 / 255, green: 102 / 255, blue: 241 / 255).opacity(0.24)
     static let figmaPresentWash = Color(red: 99 / 255, green: 102 / 255, blue: 241 / 255)
     static let figmaPresentSignal = Color(light: Color(red: 31 / 255, green: 41 / 255, blue: 55 / 255), dark: Color(red: 235 / 255, green: 239 / 255, blue: 245 / 255))

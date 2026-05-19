@@ -191,8 +191,6 @@ private struct DashboardRecordsView: View {
     let attendanceDays: [AttendanceDay]
     let holidayCalendar: HolidayCalendar?
     let workingDaysUnavailable: Bool
-    @State private var recordListContentHeight: CGFloat = 0
-    @State private var recordListViewportHeight: CGFloat = 0
 
     private var monthParts: (month: String, year: String) {
         DashboardMonthTitleParts.parts(from: summary.monthIdentifier)
@@ -200,10 +198,6 @@ private struct DashboardRecordsView: View {
 
     private var sortedRecords: [AttendanceDay] {
         attendanceDays.sorted { $0.dayIdentifier > $1.dayIdentifier }
-    }
-
-    private var canScrollRecordList: Bool {
-        recordListContentHeight > recordListViewportHeight + 1
     }
 
     var body: some View {
@@ -218,7 +212,7 @@ private struct DashboardRecordsView: View {
             .padding(.top, 64)
             .padding(.bottom, 28)
             .frame(maxWidth: 560, alignment: .leading)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
     }
 
@@ -303,31 +297,10 @@ private struct DashboardRecordsView: View {
         ScrollView {
             recordList
                 .padding(.bottom, 8)
-                .background {
-                    GeometryReader { proxy in
-                        Color.clear.preference(
-                            key: DashboardRecordListContentHeightPreferenceKey.self,
-                            value: proxy.size.height
-                        )
-                    }
-                }
         }
-        .scrollDisabled(!canScrollRecordList)
-        .scrollIndicators(canScrollRecordList ? .visible : .hidden)
-        .background {
-            GeometryReader { proxy in
-                Color.clear.preference(
-                    key: DashboardRecordListViewportHeightPreferenceKey.self,
-                    value: proxy.size.height
-                )
-            }
-        }
-        .onPreferenceChange(DashboardRecordListContentHeightPreferenceKey.self) {
-            recordListContentHeight = $0
-        }
-        .onPreferenceChange(DashboardRecordListViewportHeightPreferenceKey.self) {
-            recordListViewportHeight = $0
-        }
+        .scrollIndicators(.hidden)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .layoutPriority(1)
     }
 
     private var recordBackground: some View {
@@ -341,22 +314,6 @@ private struct DashboardRecordsView: View {
 
     private func holiday(for identifier: String) -> HolidayEntry? {
         holidayCalendar?.entries.first { $0.date == identifier }
-    }
-}
-
-private struct DashboardRecordListContentHeightPreferenceKey: PreferenceKey {
-    static let defaultValue: CGFloat = 0
-
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = nextValue()
-    }
-}
-
-private struct DashboardRecordListViewportHeightPreferenceKey: PreferenceKey {
-    static let defaultValue: CGFloat = 0
-
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = nextValue()
     }
 }
 
