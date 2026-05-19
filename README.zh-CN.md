@@ -15,7 +15,9 @@ Presence 是一个原生 SwiftUI 应用，适合希望考勤记录尽量无感�
 
 下方截图来自 iOS 模拟器，并使用调试示例数据生成。
 
-![Presence 看板示例](./screenshots/dashboard-demo.jpg)
+| 月度记录 | 主看板 | 公司位置设置 |
+| --- | --- | --- |
+| ![Presence 月度记录示例](./screenshots/records-demo.jpg) | ![Presence 看板示例](./screenshots/dashboard-demo.jpg) | ![Presence 公司位置设置示例](./screenshots/setup-demo.jpg) |
 
 ## 为什么做 Presence？
 
