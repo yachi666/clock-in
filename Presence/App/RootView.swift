@@ -67,6 +67,9 @@ struct RootView: View {
     private func loadPersistedSetup() async {
         let store = AttendanceStore(context: modelContext)
         do {
+#if DEBUG
+            try PresenceDemoDataSeeder.seedIfRequested(store: store, context: modelContext)
+#endif
             guard let config = try store.fetchWorkplace(), config.completedSetup else { return }
             appState.completeSetup(latitude: config.latitude, longitude: config.longitude, radiusMeters: config.radiusMeters)
             startTrackingIfReady(for: appState.workplaceDraft)

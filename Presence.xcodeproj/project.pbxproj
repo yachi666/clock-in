@@ -14,6 +14,7 @@
 		0E59D164B452E35ECC367972 /* PresenceEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47FCBE7DA86C5DD3C379C6C4 /* PresenceEvent.swift */; };
 		1084C85E49524126A33FC9B7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 95A4FDF0113F481E9566FF2C /* Assets.xcassets */; };
 		16E85594C64676350C74723A /* SetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F318584BE86A765BA1E906A4 /* SetupView.swift */; };
+		18A5E7A93F85A8E6D1E4C223 /* PresenceDemoDataSeeder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E7F4C61D8A21B53E6F4A912 /* PresenceDemoDataSeeder.swift */; };
 		1AD9369987C2D38ED9615850 /* DashboardLoadCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBE76261C28D5C676318B2EE /* DashboardLoadCoordinatorTests.swift */; };
 		294E1A072F8350EB92C3CA9A /* CurrentLocationProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2595F705FA24CF0C4D0E2770 /* CurrentLocationProviderTests.swift */; };
 		3ADF5ABC9D2568340FA7211D /* DashboardLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12BE7B19AF821A6B8341ADE7 /* DashboardLoader.swift */; };
@@ -110,6 +111,7 @@
 		853D363080FD6BB61914C0E5 /* LocationMonitorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationMonitorTests.swift; sourceTree = "<group>"; };
 		8D590DDF3F539C540CEAE55F /* AttendanceStoreTrackingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttendanceStoreTrackingTests.swift; sourceTree = "<group>"; };
 		95A4FDF0113F481E9566FF2C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		9E7F4C61D8A21B53E6F4A912 /* PresenceDemoDataSeeder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PresenceDemoDataSeeder.swift; sourceTree = "<group>"; };
 		A5D3FF07465DBB02B4975483 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		A627AF16C52B08D52B6DFD2F /* HolidayCalendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HolidayCalendar.swift; sourceTree = "<group>"; };
 		A85DA543FD67173494B66C07 /* PresenceModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PresenceModels.swift; sourceTree = "<group>"; };
@@ -264,6 +266,7 @@
 			children = (
 				ACECB606D5B3294C47680676 /* AppState.swift */,
 				064761DF0449F21247A5F873 /* LocationEventBridge.swift */,
+				9E7F4C61D8A21B53E6F4A912 /* PresenceDemoDataSeeder.swift */,
 				08AD6C98BA2C383D43D0F939 /* PresenceApp.swift */,
 				708C04DE0D5B87308DF78D6D /* RootView.swift */,
 			);
@@ -449,6 +452,7 @@
 				9CEB644C4ADED644F9CEC53E /* MonthlySummary.swift in Sources */,
 				0C224FE2C0C8ACCB3CFC8D23 /* PresenceActivityAttributes.swift in Sources */,
 				64261EEE799976BA78D9834C /* PresenceActivityController.swift in Sources */,
+				18A5E7A93F85A8E6D1E4C223 /* PresenceDemoDataSeeder.swift in Sources */,
 				F73D0D8CEE2E2EA4F2503234 /* PresenceApp.swift in Sources */,
 				0E59D164B452E35ECC367972 /* PresenceEvent.swift in Sources */,
 				43EBA266B46F5B5407DC2262 /* PresenceModels.swift in Sources */,
